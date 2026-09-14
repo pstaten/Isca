@@ -10,6 +10,8 @@ STRUCTURE of a single run's namelist, see plot_imposed_qbo_and_heating.py instea
 """
 
 import numpy as np
+import matplotlib
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
 def compute_ewa_heating(lat, p_full, h_amp, p_s, p_center, p_width, lat_center, lat_width):
@@ -252,16 +254,47 @@ def main():
     lat_model_rad = np.linspace(-np.pi / 2, np.pi / 2, nlat_model)
     lat_model_deg = np.degrees(lat_model_rad)
 
-    # Create figure
+    # Create figure: (a) continuous analytical heating, (b) discretized sweep map.
+    # 17.5 cm x ~8 cm per journal sizing; panel headings 10 pt, axis labels 8 pt.
+    CM = 1.0 / 2.54
     plt.rcParams.update({
-        'font.size': 12,
-        'axes.titlesize': 14,
-        'axes.labelsize': 12,
-        'xtick.labelsize': 10,
-        'ytick.labelsize': 10,
+        'font.size': 8,
+        'axes.titlesize': 10,
+        'axes.labelsize': 8,
+        'xtick.labelsize': 8,
+        'ytick.labelsize': 8,
     })
 
-    fig, ax = plt.subplots(figsize=(10, 6))
+    fig, (ax_a, ax) = plt.subplots(1, 2, figsize=(17.5 * CM, 8.0 * CM), sharey=False)
+
+    # ---- Panel (a): the ANALYTICAL (continuous) heating profile, equator @ 50 hPa ----
+    from matplotlib.colors import LinearSegmentedColormap as _LSC
+    PURPLE_A = (88/255, 9/255, 79/255)
+    lat_fine = np.linspace(-90.0, 90.0, 721)
+    p_fine = np.logspace(np.log10(2.0), np.log10(200.0), 400)   # hPa
+    LATR = np.radians(lat_fine)[:, None]
+    PF = (p_fine * 100.0)[None, :]
+    q_a = 0.1 * np.exp(-(PF / p_s - 5000.0 / p_s) ** 2 / (2 * p_width ** 2)) \
+              * np.exp(-(LATR - 0.0) ** 2 / (2 * lat_width ** 2))   # K/day, peak 0.1
+    cmap_a = _LSC.from_list('purples_a', [(1, 1, 1), PURPLE_A])
+    # Fill only >= 0.01 K/day so the background stays white; below-min is left unfilled.
+    cs_a = ax_a.contourf(lat_fine, p_fine, q_a.T, levels=np.linspace(0.01, 0.1, 10),
+                         cmap=cmap_a, extend='neither')
+    ax_a.contour(lat_fine, p_fine, q_a.T, levels=np.linspace(0.01, 0.09, 5),
+                 colors='k', linewidths=0.3, alpha=0.4)
+    ax_a.set_yscale('log')
+    ax_a.invert_yaxis()
+    ax_a.set_xlim(-90, 90)
+    ax_a.set_ylim(200, 2)
+    ax_a.set_xticks([-90, -60, -30, 0, 30, 60, 90])
+    ax_a.set_xticklabels(['90\u00b0 S', '60\u00b0 S', '30\u00b0 S', '0\u00b0',
+                          '30\u00b0 N', '60\u00b0 N', '90\u00b0 N'])
+    ax_a.set_yticks([100, 10])
+    ax_a.set_yticklabels(['100', '10'])
+    ax_a.set_xlabel('Latitude')
+    ax_a.set_ylabel('Pressure (hPa)')
+    ax_a.set_title('(a) Analytical heating')
+    ax_a.grid(True, alpha=0.3, which='both')
 
     # Alternating black/gray contours per pressure row (instead of distinct colors).
     # Rows are the pressure centers, ordered top->bottom (lowest pressure first). Within a
@@ -346,12 +379,12 @@ def main():
     ax.set_xlim(-90, 90)
     ax.set_ylim(200, 2)
     ax.set_xticks([-90, -60, -30, 0, 30, 60, 90])
-    ax.set_xticklabels(['90°S', '60°S', '30°S', '0°', '30°N', '60°N', '90°N'])
+    ax.set_xticklabels(['90° S', '60° S', '30° S', '0°', '30° N', '60° N', '90° N'])
     ax.set_yticks([100, 10])
     ax.set_yticklabels(['100', '10'])
     ax.set_xlabel('Latitude')
     ax.set_ylabel('Pressure (hPa)')
-    ax.set_title('SAI Heating Locations (centers; example footprints at model resolution)')
+    ax.set_title('(b) Discretized heating')
     ax.grid(True, alpha=0.3, which='both')
 
     plt.tight_layout()
@@ -362,8 +395,6 @@ def main():
     plt.savefig(output_name + '.pdf', bbox_inches='tight')
     print(f"Saved plot to: {output_name}.png and {output_name}.pdf")
 
-    # Also show the plot
-    plt.show()
 
 if __name__ == "__main__":
     main()
