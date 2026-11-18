@@ -127,3 +127,9 @@ idealized_qbo_sai_analysis
 auto_resubmit_*.txt
 auto_resubmit_*.err
 run_mima_noqbo_batch*.sh
+
+# local reference PDFs (third-party papers; never committed)
+egger reichler/
+
+# generated canonical-QBO figure
+canonical_qbo_forcing_hovmoller.png
