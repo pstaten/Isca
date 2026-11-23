@@ -1,0 +1,11 @@
+# RQ frozen QBO target 'C': FUB time-mean profile
+# built by build_rq_qbo_tables.py from the FU-Berlin QBO series; full wind (m/s)
+7 1
+70 50 40 30 20 15 10
+    1.89
+   -0.05
+   -2.74
+   -5.29
+   -7.20
+   -7.72
+   -6.92

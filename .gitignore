@@ -133,3 +133,8 @@ egger reichler/
 
 # generated canonical-QBO figure
 canonical_qbo_forcing_hovmoller.png
+
+# realistic-QBO (RQ) job logs
+rq_e0*_*.log
+rq_e0_*.txt
+rq_e0_*.err

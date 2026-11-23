@@ -1,0 +1,11 @@
+# RQ frozen QBO target 'Wsym': C + West composite rescaled to |du70| = 6.75 m/s
+# built by build_rq_qbo_tables.py from the FU-Berlin QBO series; full wind (m/s)
+7 1
+70 50 40 30 20 15 10
+    8.64
+   12.35
+    8.22
+   -4.54
+  -12.52
+  -19.21
+  -19.33

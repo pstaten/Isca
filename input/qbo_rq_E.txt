@@ -1,0 +1,11 @@
+# RQ frozen QBO target 'E': C + Oct-Nov anomaly composite, 19 East years
+# built by build_rq_qbo_tables.py from the FU-Berlin QBO series; full wind (m/s)
+7 1
+70 50 40 30 20 15 10
+   -6.48
+  -14.60
+  -14.05
+   -3.50
+    0.70
+    7.70
+    9.20
