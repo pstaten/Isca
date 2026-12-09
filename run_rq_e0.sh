@@ -9,8 +9,8 @@
 #SBATCH -o rq_e0_%j.txt
 #SBATCH -e rq_e0_%j.err
 
-# Realistic-QBO (Plan A) E0 benchmark: 4 variants x 5 yr on one node (plans/egger_reichler_plan.md).
-#   sbatch run_rq_e0.sh                                   # E0 proper (60 segments each)
+# Realistic-QBO (Plan A) E0 benchmark: 4 variants (b, c 10 yr; a, d 5 yr) on one node (plans/egger_reichler_plan.md).
+#   sbatch run_rq_e0.sh                                   # E0 proper
 #   sbatch -p debug -t 1:00:00 --export=ALL,RQ_NSEG=2,RQ_TAG=_debug run_rq_e0.sh   # smoke test
 # RQ experiments build and run in their OWN work tree so the aquaplanet build is never touched.
 
