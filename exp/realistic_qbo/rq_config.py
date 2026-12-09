@@ -32,11 +32,13 @@ SPONGES = {
     "raised": {"trayfric": -0.5, "sponge_pbottom": 100.0},
 }
 
+# Extratropical stress matches the MiMA defaults in cg_drag.f90 (Bt_0=0.004, Bt_nh=+0.001,
+# Bt_sh=-0.001 -> 0.005 Pa poleward of ~30N, 0.003 Pa poleward of ~30S) but with no tropical source.
 CG_DRAG_EXTRATROPICS = {
     "cg_drag_freq": 21600,     # call every 6 h
     "Bt_0": 0.0,               # no tropical/global baseline source
-    "Bt_nh": 0.002,            # added for lat > ~30N (tanh at 30, width 5)
-    "Bt_sh": 0.002,            # POSITIVE: the SH tanh factor is ~1 in the SH
+    "Bt_nh": 0.005,            # added for lat > ~30N (tanh at 30, width 5)
+    "Bt_sh": 0.003,            # POSITIVE: the SH tanh factor is ~1 in the SH
 }
 
 

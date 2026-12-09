@@ -300,7 +300,11 @@ module damping_driver_mod
     !mj updating call to riga version of cg_drag
           !call cg_drag_calc (is, js, lat, pfull, zfull, t, u, Time,    &
           !                  delt, utnd)
-          call cg_drag_calc (is, js, lat, pfull, zfull, t, u, v, Time, delt, utnd, vtnd)
+          ! cg_drag allocates its source/forcing arrays at the LOCAL domain size (cg_drag_init:
+          ! size(latb)-1 of the local latb) and indexes them (i+is-1, j+js-1). The physics passes
+          ! the whole local domain at once, so the window offset is 1,1. Passing the GLOBAL is,js
+          ! (from get_grid_domain) indexed out of bounds on every PE but 0 -> SIGSEGV on rank 1.
+          call cg_drag_calc (1, 1, lat, pfull, zfull, t, u, v, Time, delt, utnd, vtnd)
          udt =  udt + utnd
          vdt =  vdt + vtnd !mj
     

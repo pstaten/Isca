@@ -22,7 +22,7 @@ EXPDIR=$GFDL_BASE/exp/realistic_qbo
 MANIFEST=${RQ_MANIFEST:?set RQ_MANIFEST}
 
 BUILD=$(ls -d $GFDL_WORK/codebase/*/build/isca 2>/dev/null | head -1)
-if [ -z "$BUILD" ] || [ ! -e "$BUILD/isca.x" ] || [ ! -e "$BUILD/mppnccombine.x" ]; then
+if [ -n "${RQ_COMPILE:-}" ] || [ -z "$BUILD" ] || [ ! -e "$BUILD/isca.x" ] || [ ! -e "$BUILD/mppnccombine.x" ]; then
   echo "RQ build missing - compiling into $GFDL_WORK ..."
   python -c "from isca import IscaCodeBase, GFDL_BASE; IscaCodeBase.from_directory(GFDL_BASE).compile()" \
     || { echo "COMPILE FAILED - aborting"; exit 1; }

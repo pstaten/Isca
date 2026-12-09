@@ -22,9 +22,10 @@ mkdir -p "$GFDL_WORK"
 EXPDIR=$GFDL_BASE/exp/realistic_qbo
 TAG=${RQ_TAG:-}
 
+# RQ_COMPILE=1 forces an (incremental) recompile after a source change.
 # Compile once, before srun (self-heals a scratch-purged build; never inside the exp scripts).
 BUILD=$(ls -d $GFDL_WORK/codebase/*/build/isca 2>/dev/null | head -1)
-if [ -z "$BUILD" ] || [ ! -e "$BUILD/isca.x" ] || [ ! -e "$BUILD/mppnccombine.x" ]; then
+if [ -n "${RQ_COMPILE:-}" ] || [ -z "$BUILD" ] || [ ! -e "$BUILD/isca.x" ] || [ ! -e "$BUILD/mppnccombine.x" ]; then
   echo "RQ build missing - compiling into $GFDL_WORK ..."
   python -c "from isca import IscaCodeBase, GFDL_BASE; IscaCodeBase.from_directory(GFDL_BASE).compile()" \
     || { echo "COMPILE FAILED - aborting"; exit 1; }
