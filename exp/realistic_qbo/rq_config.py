@@ -161,3 +161,27 @@ def run_segments(exp, nseg_default):
     exp.run(1, use_restart=False, num_cores=NCORES)
     for i in range(2, nseg + 1):
         exp.run(i, num_cores=NCORES)
+
+
+# ------------------------------------------------------------------ E1 control + E2 branches
+# Settings for E1 and every branch. FINALIZE after the E0 review (sponge, cg_drag); branches must
+# use the same settings as the control they start from.
+E1_SETTINGS = {"sponge": "raised", "cg_drag": False}
+E1_MEMBERS = 4
+E1_YEARS = 27          # per member; the first E1_DISCARD years are spin-up
+E1_DISCARD = 2
+
+
+def e1_name(member):
+    return f"rq_e1_m{member}"
+
+
+def e1_restart(member, segment):
+    """E1 restart written after `segment` 30-day segments (res{N} = state at the start of month N+1)."""
+    return os.path.join(os.environ["GFDL_DATA"], e1_name(member), "restarts", "res%04d.tar.gz" % segment)
+
+
+def branch_segment(year, month):
+    """E1 restart segment whose end date is day 1 of `month` in model year `year` (both 1-based,
+    360-day calendar, E1 starts 0001-01-01): Aug 1 of year Y -> 12*(Y-1)+7."""
+    return 12 * (year - 1) + (month - 1)
