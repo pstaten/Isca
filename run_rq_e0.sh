@@ -20,6 +20,9 @@ export GFDL_WORK=/N/scratch/pwstaten/isca_work_rq
 mkdir -p "$GFDL_WORK"
 EXPDIR=$GFDL_BASE/exp/realistic_qbo
 TAG=${RQ_TAG:-}
+# RQ_VARIANTS picks which E0 scripts to run (default: the original four). e0b and e0d (raised sponge,
+# no gwd) blow up in month 8 - see RQ_e0e.py.
+VARIANTS=${RQ_VARIANTS:-a b c d}
 
 # RQ_COMPILE=1 forces an (incremental) recompile after a source change.
 # Compile once, before srun (self-heals a scratch-purged build; never inside the exp scripts).
@@ -33,7 +36,7 @@ else
 fi
 
 # Remove poison run dirs (run{N} without res{N}) left by a kill mid-combine, for these exps only.
-for v in a b c d; do
+for v in $VARIANTS; do
   e=rq_e0${v}${TAG}
   for rd in "$GFDL_DATA/$e"/run[0-9]*; do
     [ -d "$rd" ] || continue
@@ -42,7 +45,7 @@ for v in a b c d; do
   done
 done
 
-for v in a b c d; do
+for v in $VARIANTS; do
   srun -n1 --cpus-per-task=32 python $EXPDIR/RQ_e0${v}.py > $GFDL_BASE/rq_e0${v}${TAG}_${SLURM_JOB_ID}.log 2>&1 &
 done
 wait

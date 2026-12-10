@@ -1,4 +1,4 @@
-"""RQ E0d benchmark: climatological (C) QBO nudging, raised sponge daily 6h output (5 yr). See rq_config.py."""
+"""UNSTABLE (blew up in month 8, job 9414939: SH vortex runaway without gwd). RQ E0d benchmark: climatological (C) QBO nudging, raised sponge daily 6h output (5 yr). See rq_config.py."""
 import os
 import sys
 
