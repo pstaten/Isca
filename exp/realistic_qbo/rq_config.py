@@ -76,8 +76,14 @@ def daily_diags(diag, six_hourly=False):
             diag.add_field("dynamics", f, time_avg=True, files=["atmos_6h"])
 
 
+def daily_u_diags(diag):
+    """Daily-mean ucomp only (~50 MB/month): enough for SSW counting (u at 10 hPa, 60N) and daily jets."""
+    diag.add_file("atmos_daily_u", 1, "days", time_units="days")
+    diag.add_field("dynamics", "ucomp", time_avg=True, files=["atmos_daily_u"])
+
+
 def make_experiment(name, qbo="C", qbo_scale=1.0, sponge="raised", cg_drag=False,
-                    daily=False, six_hourly=False, convection="SIMPLE_BETTS_MILLER"):
+                    daily=False, six_hourly=False, daily_u=False, convection="SIMPLE_BETTS_MILLER"):
     cb = IscaCodeBase.from_directory(GFDL_BASE)
     # RQ_TAG (e.g. "_debug") keeps debug/test segments out of the production experiment dirs
     exp = Experiment(name + os.environ.get("RQ_TAG", ""), codebase=cb)
@@ -94,6 +100,8 @@ def make_experiment(name, qbo="C", qbo_scale=1.0, sponge="raised", cg_drag=False
     monthly_diags(diag)
     if daily or six_hourly:
         daily_diags(diag, six_hourly=six_hourly)
+    elif daily_u:
+        daily_u_diags(diag)
     if cg_drag:
         diag.add_field("cg_drag", "gwfu_cgwd", time_avg=True, files=["atmos_monthly"])
     exp.diag_table = diag
@@ -166,9 +174,12 @@ def run_segments(exp, nseg_default):
 
 
 # ------------------------------------------------------------------ E1 control + E2 branches
-# Settings for E1 and every branch. FINALIZE after the E0 review (sponge, cg_drag); branches must
-# use the same settings as the control they start from.
-E1_SETTINGS = {"sponge": "raised", "cg_drag": False}
+# Settings for E1 and every branch; branches must use the same settings as the control they start
+# from. Chosen from E0 (2026-12-15): the production sponge (e0a) has no NH polar vortex; the raised
+# sponge without GWD (e0b, e0d) blows up in month 8 (SH vortex runaway); raised sponge + extratropical
+# GWD (e0c) is stable, with a realistic DJF Pacific jet and stationary waves vs ERA5 (z300 eddy
+# pattern corr 0.86, amplitude ratio 1.01).
+E1_SETTINGS = {"sponge": "raised", "cg_drag": True}
 E1_MEMBERS = 4
 E1_YEARS = 27          # per member; the first E1_DISCARD years are spin-up
 E1_DISCARD = 2
