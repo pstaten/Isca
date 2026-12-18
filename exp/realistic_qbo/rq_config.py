@@ -189,9 +189,15 @@ def e1_name(member):
     return f"rq_e1_m{member}"
 
 
+E1_ARCHIVE = "/N/project/pfec_staten/isca_data"     # no-purge copy of E1 (archived 2026-12-18)
+
+
 def e1_restart(member, segment):
-    """E1 restart written after `segment` 30-day segments (res{N} = state at the start of month N+1)."""
-    return os.path.join(os.environ["GFDL_DATA"], e1_name(member), "restarts", "res%04d.tar.gz" % segment)
+    """E1 restart written after `segment` 30-day segments (res{N} = state at the start of month N+1).
+    Uses the scratch copy, falling back to the /N/project archive once scratch has purged it."""
+    f = os.path.join("restarts", "res%04d.tar.gz" % segment)
+    scratch = os.path.join(os.environ["GFDL_DATA"], e1_name(member), f)
+    return scratch if os.path.isfile(scratch) else os.path.join(E1_ARCHIVE, e1_name(member), f)
 
 
 def branch_segment(year, month):

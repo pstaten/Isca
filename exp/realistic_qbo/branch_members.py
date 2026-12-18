@@ -2,11 +2,14 @@
 
 Each member restarts from an E1 control restart (rq_config.e1_restart) on day 1 of its start month,
 switches the QBO nudging target to its arm's table (W / E / C, frozen single-column), and runs
-30-day segments to Jan 30 of the following year with daily output.
+30-day segments to Jan 30 of the following year with daily output. As soon as a member finishes it is
+reduced (reduce_member.py: daily Nov 1-Jan 30 on pressure levels + all monthly files + the Nov 1 restart,
+archived to $RQ_ARCHIVE on /N/project) and its raw scratch output is deleted.
 
 The manifest (CSV) is static: one row per member. Status is read from the filesystem, not written
 back, so concurrent workers never race on the CSV. A member is
-  done     if its last restart res{nseg} exists,
+  done     if its archive has the REDUCED marker (reduce_member.is_reduced),
+  (a member whose run finished - res{nseg} exists - but is not yet reduced is reduced by the next worker)
   claimed  if $GFDL_DATA/rq_claims/<name> exists (holds the SLURM job id of the worker),
   pending  otherwise.
 
@@ -14,7 +17,8 @@ back, so concurrent workers never race on the CSV. A member is
   python branch_members.py status rq_e2_manifest.csv
   python branch_members.py unclaim-stale                         # drop claims of jobs no longer queued
   python branch_members.py worker rq_e2_manifest.csv --until <epoch seconds>
-  python branch_members.py run rq_e2_manifest.csv <name>         # one member, in the foreground
+  python branch_members.py run rq_e2_manifest.csv <name>         # one member (run + reduce), in the foreground
+  python branch_members.py run rq_e2_manifest.csv <name> --keep-raw   # same, but keep the raw scratch output
 """
 import argparse
 import csv
@@ -27,6 +31,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from rq_config import (E1_DISCARD, E1_MEMBERS, E1_SETTINGS, E1_YEARS, NCORES,  # noqa: E402
                        branch_segment, e1_restart, make_experiment)
+from reduce_member import is_reduced, reduce_member  # noqa: E402
 
 FIELDS = ["name", "arm", "ctrl_member", "ctrl_year", "start_month", "res_segment", "nseg", "qbo_scale"]
 END_MONTH = 13          # last month run = next January (Aug start -> 6 segments, Aug..Jan)
@@ -77,6 +82,11 @@ def read_manifest(path):
 
 # ------------------------------------------------------------------ status / claims
 def is_done(r):
+    return is_reduced(r["name"])
+
+
+def is_run(r):
+    """Model integration finished (raw output present, possibly not yet reduced)."""
     return os.path.isfile(data(r["name"], "restarts", "res%04d.tar.gz" % r["nseg"]))
 
 
@@ -117,9 +127,10 @@ def unclaim_stale():
 def status(rows):
     claimed = set(os.listdir(claim_dir()))
     done = sum(is_done(r) for r in rows)
+    unred = sum((not is_done(r)) and is_run(r) for r in rows)
     run = sum((not is_done(r)) and r["name"] in claimed for r in rows)
     ready = sum((not is_done(r)) and r["name"] not in claimed and is_ready(r) for r in rows)
-    print(f"{len(rows)} members: {done} done, {run} claimed, {ready} pending+ready, "
+    print(f"{len(rows)} members: {done} done (reduced), {unred} run but not reduced, {run} claimed, {ready} pending+ready, "
           f"{len(rows) - done - run - ready} waiting for E1 restarts")
 
 
@@ -135,16 +146,22 @@ def clear_poison(name):
                 shutil.rmtree(os.path.join(d, rd))
 
 
-def run_member(r):
+def run_member(r, keep_raw=False):
     if r["arm"] not in FROZEN_ARMS:
         raise NotImplementedError(f"arm {r['arm']}: transient (Wtr/Etr) tables not built yet")
+    if not is_run(r):
+        integrate(r)
+    reduce_member(r["name"], r["start_month"], keep_raw=keep_raw)
+
+
+def integrate(r):
     clear_poison(r["name"])
     exp = make_experiment(r["name"], qbo=r["arm"], qbo_scale=r["qbo_scale"], daily=True, **E1_SETTINGS)
     exp.clear_rundir()
     exp.run(1, restart_file=e1_restart(r["ctrl_member"], r["res_segment"]), use_restart=True, num_cores=NCORES)
     for i in range(2, r["nseg"] + 1):
         exp.run(i, num_cores=NCORES)
-    if not is_done(r):
+    if not is_run(r):
         raise RuntimeError(f"{r['name']}: finished without res{r['nseg']:04d}")
 
 
@@ -178,6 +195,7 @@ def main():
     p = sub.add_parser("worker"); p.add_argument("path"); p.add_argument("--until", type=float, required=True)
     p.add_argument("--per-member-min", type=float, default=90.0, help="don't start a member with less time left")
     p = sub.add_parser("run"); p.add_argument("path"); p.add_argument("name")
+    p.add_argument("--keep-raw", action="store_true")
     a = ap.parse_args()
 
     if a.cmd == "manifest":
@@ -190,7 +208,7 @@ def main():
         worker(read_manifest(a.path), a.until, 60 * a.per_member_min)
     elif a.cmd == "run":
         (r,) = [r for r in read_manifest(a.path) if r["name"] == a.name]
-        run_member(r)
+        run_member(r, keep_raw=a.keep_raw)
 
 
 if __name__ == "__main__":
