@@ -31,7 +31,17 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from rq_config import (E1_DISCARD, E1_MEMBERS, E1_SETTINGS, E1_YEARS, NCORES,  # noqa: E402
                        branch_segment, e1_restart, make_experiment)
-from reduce_member import is_reduced, reduce_member  # noqa: E402
+from reduce_member import is_reduced  # noqa: E402
+
+# isca_env's xarray has only the scipy backend (no NetCDF4/compression), so the reduction runs in the
+# analysis env (qbo_sai). Cray modules set PYTHONPATH, which must be cleared for that env.
+REDUCE_PYTHON = os.environ.get("RQ_REDUCE_PYTHON", "/N/slate/pwstaten/conda_envs/qbo_sai/bin/python")
+
+
+def reduce_member(name, start_month, keep_raw=False):
+    cmd = [REDUCE_PYTHON, os.path.join(os.path.dirname(os.path.realpath(__file__)), "reduce_member.py"),
+           name, str(start_month)] + (["--keep-raw"] if keep_raw else [])
+    subprocess.run(cmd, check=True, env={**os.environ, "PYTHONPATH": ""})
 
 FIELDS = ["name", "arm", "ctrl_member", "ctrl_year", "start_month", "res_segment", "nseg", "qbo_scale"]
 END_MONTH = 13          # last month run = next January (Aug start -> 6 segments, Aug..Jan)
